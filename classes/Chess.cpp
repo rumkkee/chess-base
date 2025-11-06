@@ -2,6 +2,7 @@
 #include <limits>
 #include <cmath>
 #include <ctype.h>
+
 Chess::Chess()
 {
     _grid = new Grid(8, 8);
@@ -12,6 +13,7 @@ Chess::~Chess()
     delete _grid;
 }
 
+#pragma region "Board Setup & FEN"
 char Chess::pieceNotation(int x, int y) const
 {
     const char *wpieces = { "0PNBRQK" };
@@ -144,6 +146,9 @@ void Chess::FENtoBoard(const std::string& fen) {
     // 5: halfmove clock (number of halfmoves since the last capture or pawn advance)
 }
 
+#pragma endregion
+
+#pragma region "Bit Access Helpers"
 bool Chess::actionForEmptyHolder(BitHolder &holder)
 {
     return false;
@@ -163,13 +168,6 @@ bool Chess::canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst)
     return true;
 }
 
-void Chess::stopGame()
-{
-    _grid->forEachSquare([](ChessSquare* square, int x, int y) {
-        square->destroyBit();
-    });
-}
-
 Player* Chess::ownerAt(int x, int y) const
 {
     if (x < 0 || x >= 8 || y < 0 || y >= 8) {
@@ -182,6 +180,9 @@ Player* Chess::ownerAt(int x, int y) const
     }
     return square->bit()->getOwner();
 }
+#pragma endregion
+
+#pragma region "Win Checks & End Game"
 
 Player* Chess::checkForWinner()
 {
@@ -192,6 +193,17 @@ bool Chess::checkForDraw()
 {
     return false;
 }
+
+void Chess::stopGame()
+{
+    _grid->forEachSquare([](ChessSquare* square, int x, int y) {
+        square->destroyBit();
+    });
+}
+
+#pragma endregion
+
+#pragma region "State String"
 
 std::string Chess::initialStateString()
 {
@@ -220,3 +232,22 @@ void Chess::setStateString(const std::string &s)
         }
     });
 }
+#pragma endregion
+
+#pragma region "Chess Moves - String"
+
+
+
+void generateKnightBoards(){
+    // make the initial loop of finding the 8 offsets from the current spot
+    
+    // movelist
+    // for bit in knightBoard
+        // for move in movelist
+            // if this position is valid for the board, add it
+
+    
+
+}
+
+#pragma endregion

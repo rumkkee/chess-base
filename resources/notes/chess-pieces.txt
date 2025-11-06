@@ -1,3 +1,5 @@
+Esther's Piece guide:
+
 Horses
 * Moves in an L
     * use the +/- tip:
