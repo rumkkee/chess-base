@@ -1,0 +1,12 @@
+Horses
+* Moves in an L
+    * use the +/- tip:
+        (+/-2, +/-1) for two moves right/left, then 1 move up/down
+        (+/-2, +/-1) for two moves up/down, then 1 move right/left
+        use this to find the knight's valid moves
+        find way to exclude wrap-around cases
+Kings
+*
+
+Pawns
+* 

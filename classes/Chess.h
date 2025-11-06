@@ -2,19 +2,9 @@
 
 #include "Game.h"
 #include "Grid.h"
+#include "Bitboard.h"
 
 constexpr int pieceSize = 80;
-
-enum ChessPiece
-{
-    NoPiece,
-    Pawn,
-    Knight,
-    Bishop,
-    Rook,
-    Queen,
-    King
-};
 
 class Chess : public Game
 {
@@ -46,4 +36,15 @@ private:
     char pieceNotation(int x, int y) const;
 
     Grid* _grid;
+
+    // generateAllMoves() is ran at the start of every turn
+    // does it bake what's possible given the placement of other pieces?
+
+    // engine can honestly just be about 500 lines
+
+    // each bitboard here represents the knight's valid moves when its at that bit / location
+    Bitboard _knightBitBoards[64];
+    std::string _knightBoards[64];
+
+    // BitBoard _kingBitBoards[64];
 };
