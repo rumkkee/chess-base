@@ -268,15 +268,13 @@ void Chess::generateKnightBitboards(){
         {-2, 1}, // 2nd to bottom row, right
     };
 
+    /* Goals:
+        Set only the bits at (boardIndex + moveIndex) to 1
+        Ensure that "wrap-around" moves aren't included
+    */
     for(int boardIndex = 0; boardIndex < 64; boardIndex++){
-        // Goals: 
-        // Set only the bits at (knightPosIndex + moveIndex) to 1
-        // Ensure that "wrap-around" moves aren't included
-
         // set up empty bitboard
         Bitboard board = 0LL;
-
-        // Goal: set the bits at the given coords to 1
 
         // from boardIndex work out X & Y
         int xPos = boardIndex & 7;
@@ -284,13 +282,13 @@ void Chess::generateKnightBitboards(){
 
         // for move in moves
         for(int moveIndex = 0; moveIndex < 8; moveIndex++){
-            // flip bit at pos if it exists
-            // find values that equal each bit coord
-            // ie (0, 0) 
-            // get current bit of board
+
+            // find the offset from the starting square (1) that represents a valid move
             int yOffset = knightMoves[moveIndex][0] + yPos;
             int xOffset = knightMoves[moveIndex][1] + xPos;
             
+            // bounds / "wrap-around" check ->
+            // if each offset is within the board's bounds (0 to 7)
             if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
                 int validMovePos = (yOffset * 8) + xOffset;
                 //std::cout << "\n validMovePos: " << validMovePos << std::endl;
@@ -299,29 +297,14 @@ void Chess::generateKnightBitboards(){
                 board = board | validMoveBoard;
             }
         }
-
-        /*
-        Attempt 1:
-            Using XAND to set bits like:
-                board = board ^ 7
-                board = board ^ i, where i = 1...64
-            will flip true all bits that make 7.
-
-        Attempt 2:
-            Use bit-shifting to set each bit
-                playerPosBoard = 1
-                playerPosBoard = playerPosBoard >> validMovePos - 1
-                board = board | playerPosBoard
-        */
         
         BitboardElement bboard = board;
         
-        std::cout << "\n board: " << boardIndex + 1 << std::endl;
-        bboard.printBitboard();
+        // std::cout << "\n board: " << boardIndex + 1 << std::endl;
+        // bboard.printBitboard();
 
         // assign our bitboard to this index
         _knightBitBoards[boardIndex] = board;
-        
     }
 }
 
