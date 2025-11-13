@@ -35,7 +35,9 @@ private:
     void FENtoBoard(const std::string& fen);
     char pieceNotation(int x, int y) const;
 
+    void generateBitboards();
     void generateKnightBitboards();
+    void generateKingBitboards();
 
     Grid* _grid;
 
@@ -46,7 +48,7 @@ private:
 
     // each bitboard here represents the knight's valid moves when its at that bit / location
     Bitboard _knightBitBoards[64];
-    std::string _knightBoards[64];
+    Bitboard _kingBitboards[64];
 
     // BitBoard _kingBitBoards[64];
 };

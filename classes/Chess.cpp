@@ -50,8 +50,7 @@ void Chess::setUpBoard()
     _grid->initializeChessSquares(pieceSize, "boardsquare.png");
     FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
     // FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    generateKnightBitboards();
-
+    generateKingBitboards();
     startGame();
     
 }
@@ -239,14 +238,9 @@ void Chess::setStateString(const std::string &s)
 
 #pragma region "Chess Moves - String"
 
-void generateKnightBoards(){
-    // make the initial loop of finding the 8 offsets from the current spot
-    
-    // movelist
-    // for bit in knightBoard
-        // for move in movelist
-            // if this position is valid for the board, add it
-    
+void Chess::generateBitboards(){
+    generateKnightBitboards();
+    generateKingBitboards();
 }
 
 /*
@@ -308,4 +302,47 @@ void Chess::generateKnightBitboards(){
     }
 }
 
+void Chess::generateKingBitboards(){
+    int kingMoves[4][2] = {
+        {1, 0}, // right
+        {0, 1}, // up
+        {-1, 0}, // left
+        {0, -1} // down
+        // ..hidden move to come...
+    };
+
+    for(int boardIndex = 0; boardIndex < 64; boardIndex++){
+        Bitboard board = 0LL;
+
+        // from boardIndex work out X & Y
+        int xPos = boardIndex & 7;
+        int yPos = boardIndex / 8;
+
+        // for move in moves
+        for(int moveIndex = 0; moveIndex < 4; moveIndex++){
+
+            // find the offset from the starting square (1) that represents a valid move
+            int yOffset = kingMoves[moveIndex][0] + yPos;
+            int xOffset = kingMoves[moveIndex][1] + xPos;
+            
+            // bounds / "wrap-around" check ->
+            // if each offset is within the board's bounds (0 to 7)
+            if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
+                int validMovePos = (yOffset * 8) + xOffset;
+                //std::cout << "\n validMovePos: " << validMovePos << std::endl;
+                Bitboard validMoveBoard = 1;
+                validMoveBoard = validMoveBoard << validMovePos;
+                board = board | validMoveBoard;
+            }
+        }
+        
+        BitboardElement bboard = board;
+        
+        std::cout << "\n board: " << boardIndex + 1 << std::endl;
+        bboard.printBitboard();
+
+        // assign our bitboard to this index
+        _knightBitBoards[boardIndex] = board;
+    }
+}
 #pragma endregion
