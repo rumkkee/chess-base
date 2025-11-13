@@ -35,6 +35,8 @@ private:
     void FENtoBoard(const std::string& fen);
     char pieceNotation(int x, int y) const;
 
+    void generateKnightBitboards();
+
     Grid* _grid;
 
     // generateAllMoves() is ran at the start of every turn

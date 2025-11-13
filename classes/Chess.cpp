@@ -50,7 +50,10 @@ void Chess::setUpBoard()
     _grid->initializeChessSquares(pieceSize, "boardsquare.png");
     FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
     // FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    generateKnightBitboards();
+
     startGame();
+    
 }
 
 ChessPiece charToPieceType(char letter){
@@ -236,8 +239,6 @@ void Chess::setStateString(const std::string &s)
 
 #pragma region "Chess Moves - String"
 
-
-
 void generateKnightBoards(){
     // make the initial loop of finding the 8 offsets from the current spot
     
@@ -245,9 +246,83 @@ void generateKnightBoards(){
     // for bit in knightBoard
         // for move in movelist
             // if this position is valid for the board, add it
-
     
+}
 
+/*
+    Generates the 64 bitboards holding the base moves a Knight can make.
+
+    Makes one bitboard for each of the 64 positions a knight can have.
+*/
+void Chess::generateKnightBitboards(){
+
+    int knightMoves[8][2] = {
+        {1, -2}, // top row, left
+        {1, 2}, // top row, right
+        {-1, -2}, // bottom row, left
+        {-1, 2}, // bottom row, right
+
+        {2, -1}, // 2nd to top row, left
+        {2, 1}, // 2nd to top row, right
+        {-2, -1}, // 2nd to bottom row, left
+        {-2, 1}, // 2nd to bottom row, right
+    };
+
+    for(int boardIndex = 0; boardIndex < 64; boardIndex++){
+        // Goals: 
+        // Set only the bits at (knightPosIndex + moveIndex) to 1
+        // Ensure that "wrap-around" moves aren't included
+
+        // set up empty bitboard
+        Bitboard board = 0LL;
+
+        // Goal: set the bits at the given coords to 1
+
+        // from boardIndex work out X & Y
+        int xPos = boardIndex & 7;
+        int yPos = boardIndex / 8;
+
+        // for move in moves
+        for(int moveIndex = 0; moveIndex < 8; moveIndex++){
+            // flip bit at pos if it exists
+            // find values that equal each bit coord
+            // ie (0, 0) 
+            // get current bit of board
+            int yOffset = knightMoves[moveIndex][0] + yPos;
+            int xOffset = knightMoves[moveIndex][1] + xPos;
+            
+            if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
+                int validMovePos = (yOffset * 8) + xOffset;
+                //std::cout << "\n validMovePos: " << validMovePos << std::endl;
+                Bitboard validMoveBoard = 1;
+                validMoveBoard = validMoveBoard << validMovePos;
+                board = board | validMoveBoard;
+            }
+        }
+
+        /*
+        Attempt 1:
+            Using XAND to set bits like:
+                board = board ^ 7
+                board = board ^ i, where i = 1...64
+            will flip true all bits that make 7.
+
+        Attempt 2:
+            Use bit-shifting to set each bit
+                playerPosBoard = 1
+                playerPosBoard = playerPosBoard >> validMovePos - 1
+                board = board | playerPosBoard
+        */
+        
+        BitboardElement bboard = board;
+        
+        std::cout << "\n board: " << boardIndex + 1 << std::endl;
+        bboard.printBitboard();
+
+        // assign our bitboard to this index
+        _knightBitBoards[boardIndex] = board;
+        
+    }
 }
 
 #pragma endregion
