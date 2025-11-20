@@ -50,7 +50,7 @@ void Chess::setUpBoard()
     _grid->initializeChessSquares(pieceSize, "boardsquare.png");
     FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
     // FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    generateKingBitboards();
+    generateKnightBitboards();
     startGame();
     
 }
@@ -162,7 +162,13 @@ bool Chess::canBitMoveFrom(Bit &bit, BitHolder &src)
     int currentPlayer = getCurrentPlayer()->playerNumber() * 128;
     int pieceColor = bit.gameTag() & 128;
     if (pieceColor == currentPlayer) return true;
-    return false;
+
+    // look through my move list
+    // for each valid move, highlight it yellow
+    bool ret = false;
+
+    // write clearBoardhighlights, call it in BitMoveFromTo()
+    return ret;
 }
 
 bool Chess::canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst)
@@ -295,7 +301,7 @@ void Chess::generateKnightBitboards(){
         BitboardElement bboard = board;
         
         // std::cout << "\n board: " << boardIndex + 1 << std::endl;
-        // bboard.printBitboard();
+        bboard.printBitboard();
 
         // assign our bitboard to this index
         _knightBitBoards[boardIndex] = board;
@@ -345,4 +351,26 @@ void Chess::generateKingBitboards(){
         _knightBitBoards[boardIndex] = board;
     }
 }
+
+// printStateString function for pawns
+
+// void printStateString(std::string stateString) {
+//     std::cout << "\n  a b c d e f g h\n";
+//     for (int rank = 7; rank >= 0; rank--) {
+//         std::cout << (rank + 1) << " ";
+//         for (int file = 0; file < 8; file++) {
+//             int square = rank * 8 + file;
+//             if (_data & (1ULL << square)) {
+//                 std::cout << "X ";
+//             } else {
+//                 std::cout << ". ";
+//             }
+//         }
+//         std::cout << (rank + 1) << "\n";
+//         std::cout << std::flush;
+//     }
+//     std::cout << "  a b c d e f g h\n";
+//     std::cout << std::flush;
+// }
+
 #pragma endregion

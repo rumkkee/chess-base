@@ -66,6 +66,7 @@ class BitboardElement {
         std::cout << "  a b c d e f g h\n";
         std::cout << std::flush;
     }
+    
 
 private:
     uint64_t    _data;
