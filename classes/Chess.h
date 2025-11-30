@@ -17,6 +17,8 @@ public:
     bool canBitMoveFrom(Bit &bit, BitHolder &src) override;
     bool canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst) override;
     bool actionForEmptyHolder(BitHolder &holder) override;
+    
+    int evaluateBoard(const std::string& state);
 
     void stopGame() override;
 

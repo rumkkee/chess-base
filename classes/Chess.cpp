@@ -242,6 +242,22 @@ void Chess::setStateString(const std::string &s)
 }
 #pragma endregion
 
+int Chess::evaluateBoard(const std::string& state){
+    int boardValues[128];
+    boardValues['P'] = 10;
+    boardValues['N'] = 40;
+    boardValues['Q'] = 40;
+    boardValues['P'] = 50;
+    boardValues['P'] = 50;
+    boardValues['P'] = 90;
+    boardValues['P'] = 900;
+    boardValues['P'] = 10;
+    boardValues['P'] = 10;
+    boardValues['P'] = 10;
+    boardValues['P'] = 10;
+    return 1;
+}
+
 #pragma region "Chess Moves - String"
 
 void Chess::generateBitboards(){
