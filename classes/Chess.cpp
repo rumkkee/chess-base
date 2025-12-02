@@ -158,23 +158,57 @@ bool Chess::actionForEmptyHolder(BitHolder &holder)
 
 bool Chess::canBitMoveFrom(Bit &bit, BitHolder &src)
 {
-    // need to implement friendly/unfriendly in bit so for now this hack
     int currentPlayer = getCurrentPlayer()->playerNumber() * 128;
     int pieceColor = bit.gameTag() & 128;
-    if (pieceColor == currentPlayer) return true;
+    if (pieceColor != currentPlayer) return false;
 
-    // look through my move list
-    // for each valid move, highlight it yellow
     bool ret = false;
-
-    // write clearBoardhighlights, call it in BitMoveFromTo()
+    ChessSquare* square = (ChessSquare *)&src;
+    if (square) {
+        int squareIndex = square->getSquareIndex();
+        // set moves to the bitboard of the last highlighed piece?
+        for(auto move : _moves) {
+            if (move.from == squareIndex) {
+                ret = true;
+                auto dest = _grid->getSquareByIndex(move.to);
+                dest->setHighlighted(true);
+            }
+        }
+    }
     return ret;
+}
+
+void Chess::clearBoardHighlights() {
+    _grid->forEachSquare([](ChessSquare* square, int x, int y) {
+            square->setHighlighted(false);
+    });
+}
+
+// integrate _currentPlayer, _gamestate, WHITE, BLACK
+void Chess::bitMovedFromTo(Bit &bit, BitHolder &src, BitHolder &dst) {
+    _currentPlayer = (_currentPlayer == WHITE ? BLACK : WHITE);
+    _gamestate.init( stateString().c_str(), _currentPlayer);
+    _moves = _gamestate.generateAllMoves();
+    clearBoardHighlights();
+    endTurn();
 }
 
 bool Chess::canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst)
 {
-    return true;
+    ChessSquare* srcsquare = (ChessSquare *)&src;
+    ChessSquare* square = (ChessSquare *)&dst;
+    if (square) {
+        int squareIndex = square->getSquareIndex();
+        for(auto move : _moves) {
+            if (move.to == squareIndex && move.from == srcsquare->getSquareIndex()) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
+
+
 
 Player* Chess::ownerAt(int x, int y) const
 {

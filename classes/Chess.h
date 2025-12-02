@@ -16,6 +16,8 @@ public:
 
     bool canBitMoveFrom(Bit &bit, BitHolder &src) override;
     bool canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst) override;
+    void clearBoardHighlights();
+    void bitMovedFromTo(Bit &bit, BitHolder &src, BitHolder &dst);
     bool actionForEmptyHolder(BitHolder &holder) override;
     
     int evaluateBoard(const std::string& state);
@@ -31,6 +33,11 @@ public:
 
     Grid* getGrid() override { return _grid; }
 
+    struct Move {
+       int from;
+       int to;
+    };
+
 private:
     Bit* PieceForPlayer(const int playerNumber, ChessPiece piece);
     Player* ownerAt(int x, int y) const;
@@ -42,6 +49,7 @@ private:
     void generateKingBitboards();
 
     Grid* _grid;
+    std::vector<Move> _moves;
 
     // generateAllMoves() is ran at the start of every turn
     // does it bake what's possible given the placement of other pieces?
