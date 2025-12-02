@@ -1,0 +1,21 @@
+Esther's Piece guide:
+
+Horses
+* Moves in an L
+    * use the +/- tip:
+        (+/-2, +/-1) for two moves right/left, then 1 move up/down
+        (+/-2, +/-1) for two moves up/down, then 1 move right/left
+        use this to find the knight's valid moves
+        find way to exclude wrap-around cases
+* Take care of "wrap-around"
+    * mask bits at edges, or
+    * Use bit-scan-forward, checking conditionally to ensure that:
+        a move right increases x, -> increases the positions first-digit value "_x"
+        a move up increases y, -> increases the positions second-digit value "y_"
+        a move left decreases x,
+        a move down decreases y
+Kings
+* 
+
+Pawns
+* 

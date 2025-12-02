@@ -2,6 +2,7 @@
 #include <limits>
 #include <cmath>
 #include <ctype.h>
+
 Chess::Chess()
 {
     _grid = new Grid(8, 8);
@@ -12,6 +13,7 @@ Chess::~Chess()
     delete _grid;
 }
 
+#pragma region "Board Setup & FEN"
 char Chess::pieceNotation(int x, int y) const
 {
     const char *wpieces = { "0PNBRQK" };
@@ -47,8 +49,10 @@ void Chess::setUpBoard()
 
     _grid->initializeChessSquares(pieceSize, "boardsquare.png");
     FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
-
+    // FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    generateKnightBitboards();
     startGame();
+    
 }
 
 ChessPiece charToPieceType(char letter){
@@ -144,6 +148,9 @@ void Chess::FENtoBoard(const std::string& fen) {
     // 5: halfmove clock (number of halfmoves since the last capture or pawn advance)
 }
 
+#pragma endregion
+
+#pragma region "Bit Access Helpers"
 bool Chess::actionForEmptyHolder(BitHolder &holder)
 {
     return false;
@@ -155,19 +162,18 @@ bool Chess::canBitMoveFrom(Bit &bit, BitHolder &src)
     int currentPlayer = getCurrentPlayer()->playerNumber() * 128;
     int pieceColor = bit.gameTag() & 128;
     if (pieceColor == currentPlayer) return true;
-    return false;
+
+    // look through my move list
+    // for each valid move, highlight it yellow
+    bool ret = false;
+
+    // write clearBoardhighlights, call it in BitMoveFromTo()
+    return ret;
 }
 
 bool Chess::canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst)
 {
     return true;
-}
-
-void Chess::stopGame()
-{
-    _grid->forEachSquare([](ChessSquare* square, int x, int y) {
-        square->destroyBit();
-    });
 }
 
 Player* Chess::ownerAt(int x, int y) const
@@ -182,6 +188,9 @@ Player* Chess::ownerAt(int x, int y) const
     }
     return square->bit()->getOwner();
 }
+#pragma endregion
+
+#pragma region "Win Checks & End Game"
 
 Player* Chess::checkForWinner()
 {
@@ -192,6 +201,17 @@ bool Chess::checkForDraw()
 {
     return false;
 }
+
+void Chess::stopGame()
+{
+    _grid->forEachSquare([](ChessSquare* square, int x, int y) {
+        square->destroyBit();
+    });
+}
+
+#pragma endregion
+
+#pragma region "State String"
 
 std::string Chess::initialStateString()
 {
@@ -220,3 +240,153 @@ void Chess::setStateString(const std::string &s)
         }
     });
 }
+#pragma endregion
+
+int Chess::evaluateBoard(const std::string& state){
+    int boardValues[128];
+    boardValues['P'] = 10;
+    boardValues['N'] = 40;
+    boardValues['Q'] = 40;
+    boardValues['P'] = 50;
+    boardValues['P'] = 50;
+    boardValues['P'] = 90;
+    boardValues['P'] = 900;
+    boardValues['P'] = 10;
+    boardValues['P'] = 10;
+    boardValues['P'] = 10;
+    boardValues['P'] = 10;
+    return 1;
+}
+
+#pragma region "Chess Moves - String"
+
+void Chess::generateBitboards(){
+    generateKnightBitboards();
+    generateKingBitboards();
+}
+
+/*
+    Generates the 64 bitboards holding the base moves a Knight can make.
+
+    Makes one bitboard for each of the 64 positions a knight can have.
+*/
+void Chess::generateKnightBitboards(){
+
+    int knightMoves[8][2] = {
+        {1, -2}, // top row, left
+        {1, 2}, // top row, right
+        {-1, -2}, // bottom row, left
+        {-1, 2}, // bottom row, right
+
+        {2, -1}, // 2nd to top row, left
+        {2, 1}, // 2nd to top row, right
+        {-2, -1}, // 2nd to bottom row, left
+        {-2, 1}, // 2nd to bottom row, right
+    };
+
+    /* Goals:
+        Set only the bits at (boardIndex + moveIndex) to 1
+        Ensure that "wrap-around" moves aren't included
+    */
+    for(int boardIndex = 0; boardIndex < 64; boardIndex++){
+        // set up empty bitboard
+        Bitboard board = 0LL;
+
+        // from boardIndex work out X & Y
+        int xPos = boardIndex & 7;
+        int yPos = boardIndex / 8;
+
+        // for move in moves
+        for(int moveIndex = 0; moveIndex < 8; moveIndex++){
+
+            // find the offset from the starting square (1) that represents a valid move
+            int yOffset = knightMoves[moveIndex][0] + yPos;
+            int xOffset = knightMoves[moveIndex][1] + xPos;
+            
+            // bounds / "wrap-around" check ->
+            // if each offset is within the board's bounds (0 to 7)
+            if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
+                int validMovePos = (yOffset * 8) + xOffset;
+                //std::cout << "\n validMovePos: " << validMovePos << std::endl;
+                Bitboard validMoveBoard = 1;
+                validMoveBoard = validMoveBoard << validMovePos;
+                board = board | validMoveBoard;
+            }
+        }
+        
+        BitboardElement bboard = board;
+        
+        // std::cout << "\n board: " << boardIndex + 1 << std::endl;
+        bboard.printBitboard();
+
+        // assign our bitboard to this index
+        _knightBitBoards[boardIndex] = board;
+    }
+}
+
+void Chess::generateKingBitboards(){
+    int kingMoves[4][2] = {
+        {1, 0}, // right
+        {0, 1}, // up
+        {-1, 0}, // left
+        {0, -1} // down
+        // ..hidden move to come...
+    };
+
+    for(int boardIndex = 0; boardIndex < 64; boardIndex++){
+        Bitboard board = 0LL;
+
+        // from boardIndex work out X & Y
+        int xPos = boardIndex & 7;
+        int yPos = boardIndex / 8;
+
+        // for move in moves
+        for(int moveIndex = 0; moveIndex < 4; moveIndex++){
+
+            // find the offset from the starting square (1) that represents a valid move
+            int yOffset = kingMoves[moveIndex][0] + yPos;
+            int xOffset = kingMoves[moveIndex][1] + xPos;
+            
+            // bounds / "wrap-around" check ->
+            // if each offset is within the board's bounds (0 to 7)
+            if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
+                int validMovePos = (yOffset * 8) + xOffset;
+                //std::cout << "\n validMovePos: " << validMovePos << std::endl;
+                Bitboard validMoveBoard = 1;
+                validMoveBoard = validMoveBoard << validMovePos;
+                board = board | validMoveBoard;
+            }
+        }
+        
+        BitboardElement bboard = board;
+        
+        std::cout << "\n board: " << boardIndex + 1 << std::endl;
+        bboard.printBitboard();
+
+        // assign our bitboard to this index
+        _knightBitBoards[boardIndex] = board;
+    }
+}
+
+// printStateString function for pawns
+
+// void printStateString(std::string stateString) {
+//     std::cout << "\n  a b c d e f g h\n";
+//     for (int rank = 7; rank >= 0; rank--) {
+//         std::cout << (rank + 1) << " ";
+//         for (int file = 0; file < 8; file++) {
+//             int square = rank * 8 + file;
+//             if (_data & (1ULL << square)) {
+//                 std::cout << "X ";
+//             } else {
+//                 std::cout << ". ";
+//             }
+//         }
+//         std::cout << (rank + 1) << "\n";
+//         std::cout << std::flush;
+//     }
+//     std::cout << "  a b c d e f g h\n";
+//     std::cout << std::flush;
+// }
+
+#pragma endregion
