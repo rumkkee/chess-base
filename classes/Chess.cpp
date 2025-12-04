@@ -2,10 +2,13 @@
 #include <limits>
 #include <cmath>
 #include <ctype.h>
+#include "GameState.h"
 
 Chess::Chess()
 {
     _grid = new Grid(8, 8);
+    _gamestate.init("RNBQKBNRPPPPPPPP00000000000000000000000000000000pppppppprnbqkbnr", WHITE);
+    _gamestate.generateAllMoves();
 }
 
 Chess::~Chess()
@@ -50,7 +53,7 @@ void Chess::setUpBoard()
     _grid->initializeChessSquares(pieceSize, "boardsquare.png");
     FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
     // FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    generateKnightBitboards();
+    //generateKnightBitboards();
     startGame();
     
 }
@@ -221,6 +224,7 @@ Player* Chess::ownerAt(int x, int y) const
     }
     return square->bit()->getOwner();
 }
+
 #pragma endregion
 
 #pragma region "Win Checks & End Game"
@@ -292,6 +296,10 @@ int Chess::evaluateBoard(const std::string& state){
 }
 
 #pragma region "Chess Moves - String"
+
+void Chess::generateMoves(){
+    
+}
 
 void Chess::generateBitboards(){
     generateKnightBitboards();

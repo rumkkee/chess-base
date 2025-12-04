@@ -41,14 +41,19 @@ private:
     void FENtoBoard(const std::string& fen);
     char pieceNotation(int x, int y) const;
 
+
+    void generateMoves();
+
     void generateBitboards();
     void generateKnightBitboards();
     void generateKingBitboards();
 
+    GameState _gamestate;
     Grid* _grid;
     std::vector<BitMove> _moves;
 
-    GameState _gamestate;
+    
+
     int _currentPlayer;
 
     // generateAllMoves() is ran at the start of every turn
@@ -57,6 +62,8 @@ private:
     // engine can honestly just be about 500 lines
 
     // each bitboard here represents the knight's valid moves when its at that bit / location
+    uint64_t _occupancy; // the occupancy bitboard is also a uint_64;
+    // at bottom of gamestate.cpp, there's a function to fill in the occupancy board
     BitBoard _knightBitBoards[64];
     BitBoard _kingBitboards[64];
 
