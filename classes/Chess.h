@@ -3,6 +3,7 @@
 #include "Game.h"
 #include "Grid.h"
 #include "Bitboard.h"
+#include "GameState.h"
 
 constexpr int pieceSize = 80;
 
@@ -19,7 +20,7 @@ public:
     void clearBoardHighlights();
     void bitMovedFromTo(Bit &bit, BitHolder &src, BitHolder &dst);
     bool actionForEmptyHolder(BitHolder &holder) override;
-    
+
     int evaluateBoard(const std::string& state);
 
     void stopGame() override;
@@ -30,13 +31,9 @@ public:
     std::string initialStateString() override;
     std::string stateString() override;
     void setStateString(const std::string &s) override;
+    void sorted(const std::vector<BitMove> &moves);
 
     Grid* getGrid() override { return _grid; }
-
-    struct Move {
-       int from;
-       int to;
-    };
 
 private:
     Bit* PieceForPlayer(const int playerNumber, ChessPiece piece);
@@ -49,7 +46,10 @@ private:
     void generateKingBitboards();
 
     Grid* _grid;
-    std::vector<Move> _moves;
+    std::vector<BitMove> _moves;
+
+    GameState _gamestate;
+    int _currentPlayer;
 
     // generateAllMoves() is ran at the start of every turn
     // does it bake what's possible given the placement of other pieces?
@@ -57,8 +57,8 @@ private:
     // engine can honestly just be about 500 lines
 
     // each bitboard here represents the knight's valid moves when its at that bit / location
-    Bitboard _knightBitBoards[64];
-    Bitboard _kingBitboards[64];
+    BitBoard _knightBitBoards[64];
+    BitBoard _kingBitboards[64];
 
     // BitBoard _kingBitBoards[64];
 };

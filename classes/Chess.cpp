@@ -93,7 +93,7 @@ void Chess::FENtoBoard(const std::string& fen) {
         // if the next character is a slash "/", we can move up a column
     ////
 
-    int fenLen = fen.length();
+    size_t fenLen = fen.length();
     int x = 0;
     int y = 0;
     for(int i = 0; i < fenLen; i++){
@@ -207,7 +207,6 @@ bool Chess::canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst)
     }
     return false;
 }
-
 
 
 Player* Chess::ownerAt(int x, int y) const
@@ -324,7 +323,7 @@ void Chess::generateKnightBitboards(){
     */
     for(int boardIndex = 0; boardIndex < 64; boardIndex++){
         // set up empty bitboard
-        Bitboard board = 0LL;
+        BitBoard board = 0LL;
 
         // from boardIndex work out X & Y
         int xPos = boardIndex & 7;
@@ -342,13 +341,13 @@ void Chess::generateKnightBitboards(){
             if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
                 int validMovePos = (yOffset * 8) + xOffset;
                 //std::cout << "\n validMovePos: " << validMovePos << std::endl;
-                Bitboard validMoveBoard = 1;
+                BitBoard validMoveBoard = 1;
                 validMoveBoard = validMoveBoard << validMovePos;
                 board = board | validMoveBoard;
             }
         }
         
-        BitboardElement bboard = board;
+        BitBoard bboard = board;
         
         // std::cout << "\n board: " << boardIndex + 1 << std::endl;
         bboard.printBitboard();
@@ -368,7 +367,7 @@ void Chess::generateKingBitboards(){
     };
 
     for(int boardIndex = 0; boardIndex < 64; boardIndex++){
-        Bitboard board = 0LL;
+        BitBoard board = 0LL;
 
         // from boardIndex work out X & Y
         int xPos = boardIndex & 7;
@@ -386,13 +385,13 @@ void Chess::generateKingBitboards(){
             if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
                 int validMovePos = (yOffset * 8) + xOffset;
                 //std::cout << "\n validMovePos: " << validMovePos << std::endl;
-                Bitboard validMoveBoard = 1;
+                BitBoard validMoveBoard = 1;
                 validMoveBoard = validMoveBoard << validMovePos;
                 board = board | validMoveBoard;
             }
         }
         
-        BitboardElement bboard = board;
+        BitBoard bboard = board;
         
         std::cout << "\n board: " << boardIndex + 1 << std::endl;
         bboard.printBitboard();
