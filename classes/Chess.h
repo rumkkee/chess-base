@@ -6,6 +6,7 @@
 #include "GameState.h"
 
 constexpr int pieceSize = 80;
+constexpr int negInfinite = -2147483647;
 
 class Chess : public Game
 {
@@ -22,6 +23,8 @@ public:
     bool actionForEmptyHolder(BitHolder &holder) override;
 
     int evaluateBoard(const std::string& state);
+
+    int negamax(std::string& state, int depth, int alpha, int beta, int playerColor);
 
     void stopGame() override;
 
