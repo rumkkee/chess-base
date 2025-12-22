@@ -280,7 +280,7 @@ int Chess::evaluateBoard(const std::string& state){
 
 int Chess::negamax(std::string& state, int depth, int alpha, int beta, int playerColor)
 {
-    //_countMoves++;
+    _countMoves++;
 
     // Base case: at leaf nodes, evaluate the position
     if (depth == 0) {
@@ -290,13 +290,13 @@ int Chess::negamax(std::string& state, int depth, int alpha, int beta, int playe
     ////////////
     // Generate moves for THIS board state (critical!)
 
-    // I borrowed methods from Gamestate to generate all moves
+    // I borrowed methods from Gamestate to help generate all moves 
     GameState tempState;
     tempState.init(state.c_str(), playerColor);
     auto newMoves = tempState.generateAllMoves();
 
     //////////////
-    
+
     int bestVal = negInfinite; // Start with worst possible value
 
     for(auto move : newMoves) {
@@ -322,11 +322,53 @@ int Chess::negamax(std::string& state, int depth, int alpha, int beta, int playe
         }
     }
 
-    
-
     return bestVal;
 }
 
+void Chess::updateAI()
+{
+    int bestVal = negInfinite;
+    BitMove bestMove;
+    std::string state = stateString();
+    _countMoves = 0;
+
+    // Search through current legal moves
+    for(auto move : _moves) {
+        char boardSave = state[move.to];
+        char pieceMoving = state[move.from];
+
+        // Make the move on our state copy
+        state[move.to] = pieceMoving;
+        state[move.from] = '0';
+
+        // Call negamax to evaluate this move
+        int moveVal = -negamax(state, 5, negInfinite, posInfinite, WHITE);
+
+        // Undo the move
+        state[move.from] = pieceMoving;
+        state[move.to] = boardSave;
+
+        // Track the best move found
+        if (moveVal > bestVal) {
+            bestMove = move;
+            bestVal = moveVal;
+        }
+    }
+
+    // Execute the best move on the actual board
+    // I’m kind of amazed this code works and will be improving it
+    if(bestVal != negInfinite) {
+        std::cout << "Moves checked: " << _countMoves << std::endl;
+        int srcSquare = bestMove.from;
+        int dstSquare = bestMove.to;
+        BitHolder& src = getHolderAt(srcSquare&7, srcSquare/8);
+        BitHolder& dst = getHolderAt(dstSquare&7, dstSquare/8);
+        Bit* bit = src.bit();
+        dst.dropBitAtPoint(bit, ImVec2(0, 0));
+        src.setBit(nullptr);
+        bitMovedFromTo(*bit, src, dst);
+    }
+}
 
 
 #pragma region "Chess Moves - String"
