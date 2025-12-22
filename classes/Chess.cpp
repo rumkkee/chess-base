@@ -56,6 +56,10 @@ void Chess::setUpBoard()
     _gamestate.init( stateString().c_str(), _currentPlayer);
     _moves = _gamestate.generateAllMoves();
 
+    if (gameHasAI()) {
+        setAIPlayer(AI_PLAYER);
+    }
+
     //generateKnightBitboards();
     startGame();
     
@@ -258,23 +262,126 @@ void Chess::setStateString(const std::string &s)
 }
 #pragma endregion
 
+static std::map<char, int> evaluateScores = {
+    {'P', 100}, {'p', -100},    // Pawns
+    {'N', 200}, {'n', -200},    // Knights
+    {'B', 230}, {'b', -230},    // Bishops
+    {'R', 400}, {'r', -400},    // Rooks
+    {'Q', 900}, {'q', -900},    // Queens
+    {'K', 2000}, {'k', -2000},  // Kings
+    {'0', 0}                     // Empty squares
+};
+
 int Chess::evaluateBoard(const std::string& state){
-    int boardValues[128];
-    boardValues['P'] = 10;
-    boardValues['N'] = 40;
-    boardValues['Q'] = 40;
-    boardValues['P'] = 50;
-    boardValues['P'] = 50;
-    boardValues['P'] = 90;
-    boardValues['P'] = 900;
-    boardValues['P'] = 10;
-    boardValues['P'] = 10;
-    boardValues['P'] = 10;
-    boardValues['P'] = 10;
-    return 1;
+    int value = 0;
+    for(char ch : state) {
+        value += evaluateScores[ch];
+    }
+    return value;
 }
 
+
+
+int Chess::negamax(std::string& state, int depth, int alpha, int beta, int playerColor)
+{
+    _countMoves++;
+
+    // Base case: at leaf nodes, evaluate the position
+    if (depth == 0) {
+        return evaluateBoard(state) * playerColor;
+    }
+
+    ////////////
+    // Generate moves for THIS board state (critical!)
+
+    // I borrowed methods from Gamestate to help generate all moves 
+    GameState tempState;
+    tempState.init(state.c_str(), playerColor);
+    auto newMoves = tempState.generateAllMoves();
+
+    //////////////
+
+    int bestVal = negInfinite; // Start with worst possible value
+
+    for(auto move : newMoves) {
+        // Save the board state
+        char boardSave = state[move.to];
+        char pieceMoving = state[move.from];
+
+        // Make the move
+        state[move.to] = pieceMoving;
+        state[move.from] = '0';
+
+        // Recursively evaluate (note the negation and flipped player color)
+        bestVal = std::max(bestVal, -negamax(state, depth - 1, -beta, -alpha, -playerColor));
+
+        // Undo the move
+        state[move.from] = pieceMoving;
+        state[move.to] = boardSave;
+
+        // Alpha-beta pruning
+        alpha = std::max(alpha, bestVal);
+        if (alpha >= beta) {
+            break;  // Beta cutoff
+        }
+    }
+
+    return bestVal;
+}
+
+void Chess::updateAI()
+{
+    int bestVal = negInfinite;
+    BitMove bestMove;
+    std::string state = stateString();
+    _countMoves = 0;
+
+    // Search through current legal moves
+    for(auto move : _moves) {
+        char boardSave = state[move.to];
+        char pieceMoving = state[move.from];
+
+        // Make the move on our state copy
+        state[move.to] = pieceMoving;
+        state[move.from] = '0';
+
+        // Call negamax to evaluate this move
+        int moveVal = -negamax(state, 5, negInfinite, posInfinite, WHITE);
+
+        // Undo the move
+        state[move.from] = pieceMoving;
+        state[move.to] = boardSave;
+
+        // Track the best move found
+        if (moveVal > bestVal) {
+            bestMove = move;
+            bestVal = moveVal;
+        }
+    }
+
+    // Execute the best move on the actual board
+    // I’m kind of amazed this code works and will be improving it
+    if(bestVal != negInfinite) {
+        std::cout << "Moves checked: " << _countMoves << std::endl;
+        int srcSquare = bestMove.from;
+        int dstSquare = bestMove.to;
+        BitHolder& src = getHolderAt(srcSquare&7, srcSquare/8);
+        BitHolder& dst = getHolderAt(dstSquare&7, dstSquare/8);
+        Bit* bit = src.bit();
+        dst.dropBitAtPoint(bit, ImVec2(0, 0));
+        src.setBit(nullptr);
+        bitMovedFromTo(*bit, src, dst);
+    }
+}
+
+
 #pragma region "Chess Moves - String"
+
+// provide a list of all moves in this string: from:to
+// the return val should be in the form 
+auto generateAllMoves(std::string& state, int playerColor){
+    
+}
 
 void Chess::generateMoves(){
     
