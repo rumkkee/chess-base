@@ -258,21 +258,24 @@ void Chess::setStateString(const std::string &s)
 }
 #pragma endregion
 
+static std::map<char, int> evaluateScores = {
+    {'P', 100}, {'p', -100},    // Pawns
+    {'N', 200}, {'n', -200},    // Knights
+    {'B', 230}, {'b', -230},    // Bishops
+    {'R', 400}, {'r', -400},    // Rooks
+    {'Q', 900}, {'q', -900},    // Queens
+    {'K', 2000}, {'k', -2000},  // Kings
+    {'0', 0}                     // Empty squares
+};
+
 int Chess::evaluateBoard(const std::string& state){
-    int boardValues[128];
-    boardValues['P'] = 10;
-    boardValues['N'] = 40;
-    boardValues['Q'] = 40;
-    boardValues['P'] = 50;
-    boardValues['P'] = 50;
-    boardValues['P'] = 90;
-    boardValues['P'] = 900;
-    boardValues['P'] = 10;
-    boardValues['P'] = 10;
-    boardValues['P'] = 10;
-    boardValues['P'] = 10;
-    return 1;
+    int value = 0;
+    for(char ch : state) {
+        value += evaluateScores[ch];
+    }
+    return value;
 }
+
 
 #pragma region "Chess Moves - String"
 
