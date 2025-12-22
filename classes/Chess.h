@@ -29,6 +29,8 @@ public:
 
     void updateAI() override;
 
+    bool gameHasAI() override { return true; }
+
     void stopGame() override;
 
     Player *checkForWinner() override;

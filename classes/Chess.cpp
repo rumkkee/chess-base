@@ -56,6 +56,10 @@ void Chess::setUpBoard()
     _gamestate.init( stateString().c_str(), _currentPlayer);
     _moves = _gamestate.generateAllMoves();
 
+    if (gameHasAI()) {
+        setAIPlayer(AI_PLAYER);
+    }
+
     //generateKnightBitboards();
     startGame();
     
