@@ -6,6 +6,7 @@
 #include "GameState.h"
 
 constexpr int pieceSize = 80;
+constexpr int posInfinite = 2147483647;
 constexpr int negInfinite = -2147483647;
 
 class Chess : public Game
@@ -25,6 +26,8 @@ public:
     int evaluateBoard(const std::string& state);
 
     int negamax(std::string& state, int depth, int alpha, int beta, int playerColor);
+
+    void updateAI();
 
     void stopGame() override;
 
@@ -54,7 +57,7 @@ private:
     GameState _gamestate;
     Grid* _grid;
     std::vector<BitMove> _moves;
-
+    int _countMoves;
     
 
     int _currentPlayer;
