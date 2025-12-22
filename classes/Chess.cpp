@@ -2,6 +2,7 @@
 #include <limits>
 #include <cmath>
 #include <ctype.h>
+#include "GameState.h"
 
 Chess::Chess()
 {
@@ -50,7 +51,12 @@ void Chess::setUpBoard()
     _grid->initializeChessSquares(pieceSize, "boardsquare.png");
     FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
     // FENtoBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-    generateKnightBitboards();
+
+    _currentPlayer = WHITE;
+    _gamestate.init( stateString().c_str(), _currentPlayer);
+    _moves = _gamestate.generateAllMoves();
+
+    //generateKnightBitboards();
     startGame();
     
 }
@@ -78,74 +84,50 @@ ChessPiece charToPieceType(char letter){
 }
 
 void Chess::FENtoBoard(const std::string& fen) {
-
-    ////
-    // Esther helper notes:
-        // The space at 0x0 is top left, and 7x7 is bottom right.
-        // We move through each row left to right, and each column top to down.
-
-        // if that coord is in piece notation,
-        // use pieceForPlayer to set and load the piece for that char
-        
-        // if char's unicode val represents a lowecase letter, add the black piece it represents
-        // if char's unicode val represents an uppercase letter, add the white piece it represents
-        // if char's unicode val represents a number (can be 1 to 8) skipCount, increment i by skipCount minus 1 (because we still increment at the end of the loop)
-        // if the next character is a slash "/", we can move up a column
-    ////
-
-    int fenLen = fen.length();
-    int x = 0;
-    int y = 0;
-    for(int i = 0; i < fenLen; i++){
-        // if the fen value is a slash, increment y and reset x to 0
-        if(fen[i] == '/'){
-            y += 1;
-            x = 0;
-            continue;
-        }
-        // else if the fen value is a digit, increment x by that amount;
-        else if(__ascii_isdigit(fen[i])){
-            //std::cout << "digit: " << fen[i] << std::endl;
-            char offsetForNum = '0';
-            int skipCount = fen[i] - offsetForNum;
-            //std::cout << "skipCount: " << skipCount << std::endl;
-            x += skipCount;
-            continue;
-        }
-        // else if the fen value is a letter,
-        // add a piece to the board, given the letter's case and alphabet letter
-        else if(__ascii_isalpha(fen[i])){
-            // leaving this here to show how isupper() and islower() from <ctype.h> help
-            // std::cout << "alpha(betic): " << fen[i] << std::endl;
-            // if(isupper(fen[i])){
-            //     std::cout << "alpha(betic) upper: " << fen[i] << std::endl;
-            // }
-            // else if(islower(fen[i])){
-            //     std::cout << "alpha(betic) lower: " << fen[i] << std::endl;
-            // }
-            int player = isupper(fen[i]) ? 0 : 1; // 0 for player one and white, 1 for player two and black
-            ChessPiece pieceType = charToPieceType(fen[i]);
-            //std::cout << pieceType << std::endl;
-            Bit* bit = PieceForPlayer(player, charToPieceType(fen[i]));
-            if(bit){
-                // subtracting y from 7 helps us set the white pieces at the bottom instead of the top,
-                // and same idea for the black pieces
-                bit->setPosition(_grid->getSquare(x, 7-y)->getPosition());
-                _grid->getSquare(x, 7-y)->setBit(bit);
-            }
-        }
-        x++;
-    }
-
+static ChessPiece charToPiece[128];
+static bool initialized = false;
     // convert a FEN string to a board
     // FEN is a space delimited string with 6 fields
     // 1: piece placement (from white's perspective)
-    // NOT PART OF THIS ASSIGNMENT BUT OTHER THINGS THAT CAN BE IN A FEN STRING
-    // ARE BELOW
     // 2: active color (W or B)
     // 3: castling availability (KQkq or -)
     // 4: en passant target square (in algebraic notation, or -)
     // 5: halfmove clock (number of halfmoves since the last capture or pawn advance)
+
+    if (!initialized) {
+        charToPiece['P'] = charToPiece['p'] = Pawn;
+        charToPiece['N'] = charToPiece['n'] = Knight;
+        charToPiece['B'] = charToPiece['b'] = Bishop;
+        charToPiece['R'] = charToPiece['r'] = Rook;
+        charToPiece['Q'] = charToPiece['q'] = Queen;
+        charToPiece['K'] = charToPiece['k'] = King;
+        initialized = true;
+    }
+    // Clear the board
+    _grid->forEachSquare([](ChessSquare* square, int x, int y) {
+            square->setBit(nullptr);
+    });
+
+    int row = 7;
+    int col = 0;
+    for (char ch : fen) {
+        if (ch == '/') {
+            row--;
+            col = 0;
+        } else if (isdigit(ch)) {
+            col += ch - '0'; // Skip empty squares
+        } else {
+            // convert ch to a piece
+            ChessPiece piece = charToPiece[(unsigned char)ch];
+            Bit* bit = PieceForPlayer(isupper(ch) ? 0 : 1, piece);
+            ChessSquare *square = _grid->getSquare(col, row);
+            bit->setPosition(square->getPosition());
+            bit->setParent(square);
+            bit->setGameTag(isupper(ch) ? piece : (piece + 128));
+            square->setBit(bit);
+            col++;
+        }
+    }
 }
 
 #pragma endregion
@@ -158,23 +140,56 @@ bool Chess::actionForEmptyHolder(BitHolder &holder)
 
 bool Chess::canBitMoveFrom(Bit &bit, BitHolder &src)
 {
-    // need to implement friendly/unfriendly in bit so for now this hack
     int currentPlayer = getCurrentPlayer()->playerNumber() * 128;
     int pieceColor = bit.gameTag() & 128;
-    if (pieceColor == currentPlayer) return true;
+    if (pieceColor != currentPlayer) return false;
 
-    // look through my move list
-    // for each valid move, highlight it yellow
     bool ret = false;
-
-    // write clearBoardhighlights, call it in BitMoveFromTo()
+    ChessSquare* square = (ChessSquare *)&src;
+    if (square) {
+        int squareIndex = square->getSquareIndex();
+        // set moves to the bitboard of the last highlighed piece?
+        for(auto move : _moves) {
+            if (move.from == squareIndex) {
+                ret = true;
+                auto dest = _grid->getSquareByIndex(move.to);
+                dest->setHighlighted(true);
+            }
+        }
+    }
     return ret;
+}
+
+void Chess::clearBoardHighlights() {
+    _grid->forEachSquare([](ChessSquare* square, int x, int y) {
+            square->setHighlighted(false);
+    });
+}
+
+// integrate _currentPlayer, _gamestate, WHITE, BLACK
+void Chess::bitMovedFromTo(Bit &bit, BitHolder &src, BitHolder &dst) {
+    _currentPlayer = (_currentPlayer == WHITE ? BLACK : WHITE);
+    _gamestate.init( stateString().c_str(), _currentPlayer);
+    _moves = _gamestate.generateAllMoves();
+    clearBoardHighlights();
+    endTurn();
 }
 
 bool Chess::canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst)
 {
-    return true;
+    ChessSquare* srcsquare = (ChessSquare *)&src;
+    ChessSquare* square = (ChessSquare *)&dst;
+    if (square) {
+        int squareIndex = square->getSquareIndex();
+        for(auto move : _moves) {
+            if (move.to == squareIndex && move.from == srcsquare->getSquareIndex()) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
+
 
 Player* Chess::ownerAt(int x, int y) const
 {
@@ -188,6 +203,7 @@ Player* Chess::ownerAt(int x, int y) const
     }
     return square->bit()->getOwner();
 }
+
 #pragma endregion
 
 #pragma region "Win Checks & End Game"
@@ -260,6 +276,10 @@ int Chess::evaluateBoard(const std::string& state){
 
 #pragma region "Chess Moves - String"
 
+void Chess::generateMoves(){
+    
+}
+
 void Chess::generateBitboards(){
     generateKnightBitboards();
     generateKingBitboards();
@@ -290,7 +310,7 @@ void Chess::generateKnightBitboards(){
     */
     for(int boardIndex = 0; boardIndex < 64; boardIndex++){
         // set up empty bitboard
-        Bitboard board = 0LL;
+        BitBoard board = 0LL;
 
         // from boardIndex work out X & Y
         int xPos = boardIndex & 7;
@@ -308,13 +328,13 @@ void Chess::generateKnightBitboards(){
             if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
                 int validMovePos = (yOffset * 8) + xOffset;
                 //std::cout << "\n validMovePos: " << validMovePos << std::endl;
-                Bitboard validMoveBoard = 1;
+                BitBoard validMoveBoard = 1;
                 validMoveBoard = validMoveBoard << validMovePos;
                 board = board | validMoveBoard;
             }
         }
         
-        BitboardElement bboard = board;
+        BitBoard bboard = board;
         
         // std::cout << "\n board: " << boardIndex + 1 << std::endl;
         bboard.printBitboard();
@@ -334,7 +354,7 @@ void Chess::generateKingBitboards(){
     };
 
     for(int boardIndex = 0; boardIndex < 64; boardIndex++){
-        Bitboard board = 0LL;
+        BitBoard board = 0LL;
 
         // from boardIndex work out X & Y
         int xPos = boardIndex & 7;
@@ -352,13 +372,13 @@ void Chess::generateKingBitboards(){
             if (yOffset >=0 && yOffset < 8 && xOffset >= 0 && xOffset < 8) {
                 int validMovePos = (yOffset * 8) + xOffset;
                 //std::cout << "\n validMovePos: " << validMovePos << std::endl;
-                Bitboard validMoveBoard = 1;
+                BitBoard validMoveBoard = 1;
                 validMoveBoard = validMoveBoard << validMovePos;
                 board = board | validMoveBoard;
             }
         }
         
-        BitboardElement bboard = board;
+        BitBoard bboard = board;
         
         std::cout << "\n board: " << boardIndex + 1 << std::endl;
         bboard.printBitboard();

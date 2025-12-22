@@ -3,6 +3,7 @@
 #include "Game.h"
 #include "Grid.h"
 #include "Bitboard.h"
+#include "GameState.h"
 
 constexpr int pieceSize = 80;
 
@@ -16,8 +17,10 @@ public:
 
     bool canBitMoveFrom(Bit &bit, BitHolder &src) override;
     bool canBitMoveFromTo(Bit &bit, BitHolder &src, BitHolder &dst) override;
+    void clearBoardHighlights();
+    void bitMovedFromTo(Bit &bit, BitHolder &src, BitHolder &dst);
     bool actionForEmptyHolder(BitHolder &holder) override;
-    
+
     int evaluateBoard(const std::string& state);
 
     void stopGame() override;
@@ -28,6 +31,7 @@ public:
     std::string initialStateString() override;
     std::string stateString() override;
     void setStateString(const std::string &s) override;
+    void sorted(const std::vector<BitMove> &moves);
 
     Grid* getGrid() override { return _grid; }
 
@@ -37,11 +41,20 @@ private:
     void FENtoBoard(const std::string& fen);
     char pieceNotation(int x, int y) const;
 
+
+    void generateMoves();
+
     void generateBitboards();
     void generateKnightBitboards();
     void generateKingBitboards();
 
+    GameState _gamestate;
     Grid* _grid;
+    std::vector<BitMove> _moves;
+
+    
+
+    int _currentPlayer;
 
     // generateAllMoves() is ran at the start of every turn
     // does it bake what's possible given the placement of other pieces?
@@ -49,8 +62,10 @@ private:
     // engine can honestly just be about 500 lines
 
     // each bitboard here represents the knight's valid moves when its at that bit / location
-    Bitboard _knightBitBoards[64];
-    Bitboard _kingBitboards[64];
+    uint64_t _occupancy; // the occupancy bitboard is also a uint_64;
+    // at bottom of gamestate.cpp, there's a function to fill in the occupancy board
+    BitBoard _knightBitBoards[64];
+    BitBoard _kingBitboards[64];
 
     // BitBoard _kingBitBoards[64];
 };
